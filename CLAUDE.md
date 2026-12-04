@@ -35,12 +35,14 @@ NExT-theme-json-setup/
 
 ```
 theme.json カスケード（低 → 高）
-default < blocks < theme（テーマ < プラグイン ← ここに注入） < user
+default < blocks < theme ← プラグインはここに注入 < user
 ```
 
 - プラグインの設定は `wp_options`（キー: `next_theme_json_setup_overrides`）に JSON 文字列で保存
-- `wp_theme_json_data_theme` フィルターで実行時にテーマの theme.json の上へマージ → テーマ設定をオーバーライド（user レベルだとブロックエディターが REST から取得する設定に反映されないため。v0.6.0 で user → theme に変更）
+- `wp_theme_json_data_theme` フィルターで実行時にマージ → テーマ設定をオーバーライド
 - `WP_Theme_JSON_Data::update_with()` を使用
+- フィルターは `init` ではなくプラグイン読み込み時に登録する（テーマの theme.json データはキャッシュされ、計算後はフィルターが呼ばれないため）
+- **user 階層（`wp_theme_json_data_user`）には注入しない**: ブロックエディター・サイトエディターは REST API（`/wp/v2/global-styles/themes/{stylesheet}` と `/wp/v2/global-styles/{id}`）から設定を組み立て直すため、user 階層のフィルターで入れた値はエディターに届かない
 
 ### REST API
 
@@ -87,3 +89,5 @@ default < blocks < theme（テーマ < プラグイン ← ここに注入） < 
 | 2026-11-20 | WordPress 7.2-RC1 で動作確認（v0.6.0 のまま、コード変更なし）。`.wp-env.override.json` の `core` を RC1 の zip に切り替えて phpcs・Unit 3・Integration 18・e2e 8 がすべて成功。beta3 と RC1 のコアを比較し、`class-wp-theme-json.php` / resolver / global-styles REST / `wp-includes/theme.json` は型注釈とリファクタリングのみで仕様変更なしと確認。**仕様変更 1 件**: `wp_sanitize_block_gap_value()` が `var(--名前)` だけの値を通すようになり、プリセット参照の blockGap が grid の列幅計算でも使われるようになった（`clamp()` / `calc()` は引き続き `0.5em` にフォールバック）。SPEC.md の該当箇所を更新。 |
 | 2026-11-25 | WordPress 7.2-RC3 で動作確認（v0.6.0 のまま、コード変更なし）。phpcs・Unit 3・Integration 18・e2e 8 がすべて成功。RC1 と RC3 のコアを比較し、theme.json・グローバルスタイル・block-supports・style-engine 関連のファイルに差分がないことを確認（blockGap の `var(--名前)` 許可も RC1 と同じ）。注意: ホストの PHP が 8.6 になり、ホストで `composer run test:unit` を実行すると vendor の PHPUnit 9 / Mockery / Brain Monkey が「コンストラクタからの戻り値」の Deprecated を出力して Risky 1 件になる（プラグインのコードは無関係。wp-env コンテナ内の PHP 8.3 では Risky なし）。 |
 | 2026-12-02 | WordPress 7.2-RC4 で動作確認（v0.6.0 のまま、コード変更なし）。phpcs・Unit 3・Integration 18・e2e 8 がすべて成功。RC3 と RC4 のコアを比較し、PHP 側の theme.json・グローバルスタイル・block-supports・style-engine 関連に差分なし、`block-editor.js` / `editor.js` もビルド時の変数名の変化とリッチテキスト・アイコンの修正のみと確認。7.2 の既定テーマは新しい同梱テーマ **Ipsum**（`WP_DEFAULT_THEME`）。RC4 では Ipsum の theme.json のフォントサイズのスラッグ（`2-x-large` → `xx-large`）が変わったのみ。wp-env の開発環境で Ipsum に切り替えて、プラグインの REST（`/theme-json`）、上書き設定の反映（`wp_get_global_settings()` と REST `/wp/v2/global-styles/themes/ipsum`）を確認し、Twenty Twenty-Five に戻した。 |
+| 2026-12-04 | プラグインで有効にした設定がブロックエディターに反映されない不具合を修正（v0.5.1、ブランチ `fix/apply-overrides-in-block-editor`）。例: `settings.typography.writingMode` を有効にしても段落ブロックのタイポグラフィに「方向」が出ない。原因: ブロックエディターは REST API の `/wp/v2/global-styles/themes/{stylesheet}`（theme 階層までの合成）と `/wp/v2/global-styles/{id}`（DB の wp_global_styles の中身そのもの）から設定を組み立て直すため、`wp_theme_json_data_user` で注入した値が届かない（PHP 側の `wp_get_global_settings()` とフロントエンドには反映されるので気づきにくい）。対応: 注入先を `wp_theme_json_data_theme` に変更し、テーマの theme.json データのキャッシュ前に確実に効くよう、フィルター登録を `init` からプラグイン読み込み時（`next_theme_json_setup_register_override()`）に移動。これに伴い、サイトエディターの「スタイル」で利用者が変えた値（user 階層）がプラグインの設定より優先されるようになった（theme.json を直接編集した場合と同じ挙動）。テスト: Unit に `register()` のフック登録先、Integration に REST API のテーマ階層への反映（`PluginTest`）を追加。 |
+| 2026-12-04 | main の v0.5.1（`fix/apply-overrides-in-block-editor`、#11）と Playground 対応（#10）を `feature/wp-7-2-support` にマージ。v0.5.1 は本ブランチと同じく注入先を `wp_theme_json_data_theme` に変更した修正で、さらにフィルター登録を `init` からプラグイン読み込み時に移している（本ブランチになかった改善として採用）。コンフリクトの解消方針: バージョンは 0.6.0 を維持、README の注入先の説明は main（リリース済み）の文面に揃え、SPEC.md は main の文面に本ブランチの `appearanceTools` の説明を追記、override クラスの docblock は本ブランチの詳しい説明を維持。テストは両方の追加分（本ブランチの Integration 2 件、main の Unit 1 件・`PluginTest`）をすべて残した。 |

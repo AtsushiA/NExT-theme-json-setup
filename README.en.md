@@ -2,6 +2,8 @@
 
 English | [日本語](README.md)
 
+[![Try in WordPress Playground](https://img.shields.io/badge/Try%20in-WordPress%20Playground-3858e9?logo=wordpress)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/AtsushiA/NExT-theme-json-setup/main/blueprint.json)
+
 A WordPress plugin that lets you view, edit, and manage the active theme's `theme.json` settings from the admin GUI.
 
 ---
@@ -24,12 +26,12 @@ A WordPress plugin that lets you view, edit, and manage the active theme's `them
 theme.json in WordPress has a cascade (priority order):
 
 ```
-default < blocks < theme (theme < this plugin) < user
+default < blocks < theme ← this plugin injects here < user
 ```
 
-The plugin uses the `wp_theme_json_data_theme` filter to layer saved settings on top of the theme's `theme.json`. The theme's `theme.json` file itself is never modified.
+The plugin uses the `wp_theme_json_data_theme` filter to merge saved settings over the theme's `theme.json`. They behave exactly as if the theme's `theme.json` had been edited, and apply to the front end, the block editor and the Site Editor alike. The theme's `theme.json` file itself is never modified.
 
-Injecting at the theme level makes the settings take effect in the block editor's controls as well (the editor fetches settings from the REST API `/wp/v2/global-styles/themes/{theme}`). Global styles that users save in the Site Editor (user level) take precedence over this plugin's settings.
+Values a user changes under Styles in the Site Editor (the user origin) take precedence over this plugin's settings.
 
 ---
 

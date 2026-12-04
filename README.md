@@ -2,6 +2,8 @@
 
 [English](README.en.md) | 日本語
 
+[![Try in WordPress Playground](https://img.shields.io/badge/Try%20in-WordPress%20Playground-3858e9?logo=wordpress)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/AtsushiA/NExT-theme-json-setup/main/blueprint.json)
+
 有効化されているテーマの `theme.json` 設定を WordPress 管理画面から GUI で管理できるプラグインです。
 
 ---
@@ -24,12 +26,12 @@
 WordPress の theme.json にはカスケード（優先順位）があります。
 
 ```
-default < blocks < theme（テーマ < このプラグイン） < user
+default < blocks < theme ← このプラグインはここに注入 < user
 ```
 
-プラグインは `wp_theme_json_data_theme` フィルターを使い、保存済みの設定をテーマの `theme.json` の上に重ねて適用します。テーマの `theme.json` ファイルは一切変更しません。
+プラグインは `wp_theme_json_data_theme` フィルターを使い、保存済みの設定をテーマの `theme.json` に上書きマージします。テーマの `theme.json` を直接編集したときと同じ扱いになり、フロントエンド・ブロックエディター・サイトエディターのすべてに反映されます。テーマの `theme.json` ファイルは一切変更しません。
 
-theme レベルに注入することで、ブロックエディター（REST API `/wp/v2/global-styles/themes/{テーマ}` から設定を取得）の操作欄にも設定が反映されます。サイトエディターでユーザーが保存したグローバルスタイル（user レベル）は、このプラグインの設定より優先されます。
+サイトエディターの「スタイル」で利用者が変更した値（user 階層）は、このプラグインの設定より優先されます。
 
 ---
 

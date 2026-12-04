@@ -31,14 +31,15 @@
 WordPress の theme.json にはカスケード（優先順位）がある。
 
 ```
-default < blocks < theme（テーマ < このプラグイン） < user
+default < blocks < theme ← このプラグインはここに注入 < user
 ```
 
 - プラグインの設定は `wp_options`（キー: `next_theme_json_setup_overrides`）に JSON 文字列で保存する（autoload しない）。
-- `wp_theme_json_data_theme` フィルターで、保存済み設定を `WP_Theme_JSON_Data::update_with()` を使って theme レベル（テーマの theme.json の上）に注入する。
-  - **theme レベルに注入する理由**: ブロックテーマでは、投稿エディター・サイトエディターとも `GlobalStylesRenderer` が REST API（`/wp/v2/global-styles/themes/{stylesheet}` ＋ ユーザーのグローバルスタイル投稿の生データ）からエディター設定（`__experimentalFeatures`）を作り直す。前者は theme レベルまでをマージして返し、後者はフィルターを通らないため、user レベル（`wp_theme_json_data_user`）に注入するとフロントの CSS には効いてもエディターの操作欄に反映されなかった（v0.6.0 で変更）。
-  - 優先順位: テーマの theme.json（子テーマ・クラシックテーマのテーマサポートを含む）< このプラグイン < サイトエディターでユーザーが保存したグローバルスタイル。
-  - `update_with()` は上書き側を独立した `WP_Theme_JSON` として構築してからマージするため、上書き側の `appearanceTools` は上書き側で未指定の項目を true にし、テーマの明示値より優先される。
+- `wp_theme_json_data_theme` フィルターで、保存済み設定を `WP_Theme_JSON_Data::update_with()` を使って theme レベルに注入する。
+- フィルターは `init` を待たずプラグイン読み込み時に登録する。WordPress はテーマの theme.json データを一度計算するとキャッシュし、以後フィルターを呼ばないため、`init` より前に計算された場合に注入が漏れるのを防ぐ。
+- user レベル（`wp_theme_json_data_user`）には注入しない。ブロックエディター・サイトエディターは REST API の `/wp/v2/global-styles/themes/{stylesheet}`（theme レベルまでの合成結果）と `/wp/v2/global-styles/{id}`（DB に保存されたユーザー設定そのもの）から設定を組み立て直すため、user レベルのフィルターで注入した値はエディターに届かない（例: `settings.typography.writingMode` を有効にしても段落ブロックに「方向」が出ない）。
+- サイトエディターの「スタイル」で利用者が変更した値（user レベル）は、プラグインの設定より優先される。
+- `update_with()` は上書き側を独立した `WP_Theme_JSON` として構築してからマージするため、上書き側の `appearanceTools` は上書き側で未指定の項目を true にし、テーマの明示値より優先される。
 - これにより**テーマの `theme.json` を書き換えずに**設定をオーバーライドできる。バックアップやファイル書き込みは不要。
 
 > 設計初期は「theme.json への書き戻し／子テーマ出力＋バックアップ」を想定していたが、安全性（テーマ更新時の競合・破壊リスク回避）のため非破壊方式に変更した。

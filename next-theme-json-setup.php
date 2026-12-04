@@ -33,14 +33,25 @@ if ( is_admin() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
 }
 
 /**
+ * theme.json のオーバーライドを適用するフィルターを登録する。
+ *
+ * @return void
+ */
+function next_theme_json_setup_register_override(): void {
+	$override = new Next_Theme_Json_Override();
+	$override->register();
+}
+
+// テーマの theme.json データは一度計算されるとキャッシュされ、以後フィルターが呼ばれない。
+// init より前に計算された場合でも反映されるよう、init を待たずに読み込み時点で登録する。
+next_theme_json_setup_register_override();
+
+/**
  * プラグインを初期化する。
  *
  * @return void
  */
 function next_theme_json_setup_init(): void {
-	$override = new Next_Theme_Json_Override();
-	$override->register();
-
 	$rest_api = new Next_Theme_Json_Rest_Api();
 	$rest_api->register();
 
