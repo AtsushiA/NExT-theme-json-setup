@@ -26,10 +26,12 @@ A WordPress plugin that lets you view, edit, and manage the active theme's `them
 theme.json in WordPress has a cascade (priority order):
 
 ```
-default < blocks < theme < user  ← this plugin injects here
+default < blocks < theme ← this plugin injects here < user
 ```
 
-The plugin uses the `wp_theme_json_data_user` filter to apply saved settings at the highest priority. The theme's `theme.json` file itself is never modified.
+The plugin uses the `wp_theme_json_data_theme` filter to merge saved settings over the theme's `theme.json`. They behave exactly as if the theme's `theme.json` had been edited, and apply to the front end, the block editor and the Site Editor alike. The theme's `theme.json` file itself is never modified.
+
+Values a user changes under Styles in the Site Editor (the user origin) take precedence over this plugin's settings.
 
 ---
 

@@ -2,11 +2,14 @@
 /**
  * theme.json オーバーライド
  *
- * wp_theme_json_data_user フィルターを使って、プラグインが保存した設定を
- * テーマの theme.json より高い優先度で注入する。
+ * wp_theme_json_data_theme フィルターを使って、プラグインが保存した設定を
+ * テーマの theme.json に上書きマージする。
  *
  * WordPress theme.json カスケード（低 → 高）:
- *   default < blocks < theme < user ← ここに注入。
+ *   default < blocks < theme ← ここに注入 < user
+ *
+ * user 階層に注入すると、ブロックエディターが REST API（/wp/v2/global-styles）から
+ * 設定を組み立て直す際に反映されないため、theme 階層に注入する。
  *
  * @package NExT_Theme_Json_Setup
  */
@@ -33,11 +36,11 @@ class Next_Theme_Json_Override {
 	 * @return void
 	 */
 	public function register(): void {
-		add_filter( 'wp_theme_json_data_user', array( $this, 'apply_overrides' ) );
+		add_filter( 'wp_theme_json_data_theme', array( $this, 'apply_overrides' ) );
 	}
 
 	/**
-	 * プラグインの設定を user レベルの theme.json に注入する。
+	 * プラグインの設定を theme レベルの theme.json に注入する。
 	 *
 	 * @param WP_Theme_JSON_Data $theme_json theme.json データオブジェクト。
 	 * @return WP_Theme_JSON_Data

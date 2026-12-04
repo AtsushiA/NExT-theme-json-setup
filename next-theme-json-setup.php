@@ -3,7 +3,7 @@
  * Plugin Name:       NExT theme.json Setup
  * Plugin URI:        https://github.com/AtsushiA/NExT-theme-json-setup
  * Description:       有効化されているテーマの theme.json を管理画面から GUI で閲覧・編集・保存できるプラグイン。テーマファイルは書き換えず、オーバーライド設定として DB に保存して適用します。
- * Version:           0.5.0
+ * Version:           0.5.1
  * Requires at least: 6.6
  * Requires PHP:      8.0
  * Author:            NExT
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'NEXT_THEME_JSON_SETUP_VERSION', '0.5.0' );
+define( 'NEXT_THEME_JSON_SETUP_VERSION', '0.5.1' );
 define( 'NEXT_THEME_JSON_SETUP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'NEXT_THEME_JSON_SETUP_URL', plugin_dir_url( __FILE__ ) );
 
@@ -33,14 +33,25 @@ if ( is_admin() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
 }
 
 /**
+ * theme.json のオーバーライドを適用するフィルターを登録する。
+ *
+ * @return void
+ */
+function next_theme_json_setup_register_override(): void {
+	$override = new Next_Theme_Json_Override();
+	$override->register();
+}
+
+// テーマの theme.json データは一度計算されるとキャッシュされ、以後フィルターが呼ばれない。
+// init より前に計算された場合でも反映されるよう、init を待たずに読み込み時点で登録する。
+next_theme_json_setup_register_override();
+
+/**
  * プラグインを初期化する。
  *
  * @return void
  */
 function next_theme_json_setup_init(): void {
-	$override = new Next_Theme_Json_Override();
-	$override->register();
-
 	$rest_api = new Next_Theme_Json_Rest_Api();
 	$rest_api->register();
 

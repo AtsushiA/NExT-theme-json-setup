@@ -12,9 +12,52 @@ use Next_Theme_Json_Override;
 use Yoast\WPTestUtils\BrainMonkey\TestCase;
 
 /**
- * get() の JSON パース挙動を WordPress 非依存で検証する.
+ * get() の JSON パース挙動と register() のフック登録を WordPress 非依存で検証する.
  */
 class OverrideTest extends TestCase {
+
+	/**
+	 * register() は theme 階層のフィルターにだけ apply_overrides を登録する.
+	 *
+	 * @return void
+	 */
+	public function test_register(): void {
+		$override = new Next_Theme_Json_Override();
+		$override->register();
+
+		$test_cases = array(
+			array(
+				'test_condition_name' => 'wp_theme_json_data_theme に apply_overrides を指定して確認 => 登録されている',
+				'hook_name'           => 'wp_theme_json_data_theme',
+				'callback'            => array( $override, 'apply_overrides' ),
+				'expected'            => true,
+			),
+			array(
+				'test_condition_name' => 'wp_theme_json_data_theme にコールバック指定なしで確認 => 登録されている',
+				'hook_name'           => 'wp_theme_json_data_theme',
+				'callback'            => false,
+				'expected'            => true,
+			),
+			array(
+				'test_condition_name' => 'wp_theme_json_data_user（ブロックエディターに反映されない階層）=> 登録されていない',
+				'hook_name'           => 'wp_theme_json_data_user',
+				'callback'            => array( $override, 'apply_overrides' ),
+				'expected'            => false,
+			),
+			array(
+				'test_condition_name' => 'wp_theme_json_data_default => 登録されていない',
+				'hook_name'           => 'wp_theme_json_data_default',
+				'callback'            => array( $override, 'apply_overrides' ),
+				'expected'            => false,
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			$actual = false !== has_filter( $case['hook_name'], $case['callback'] );
+
+			$this->assertSame( $case['expected'], $actual, $case['test_condition_name'] );
+		}
+	}
 
 	/**
 	 * 有効な JSON は連想配列としてデコードされる.
