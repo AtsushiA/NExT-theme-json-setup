@@ -78,7 +78,7 @@ class OverrideTest extends WP_UnitTestCase {
 		);
 
 		$override = new Next_Theme_Json_Override();
-		$theme_json = new \WP_Theme_JSON_Data( array( 'version' => 3 ), 'custom' );
+		$theme_json = new \WP_Theme_JSON_Data( array( 'version' => 3 ), 'theme' );
 
 		$result = $override->apply_overrides( $theme_json );
 
@@ -95,7 +95,7 @@ class OverrideTest extends WP_UnitTestCase {
 	 */
 	public function test_apply_overrides_noop_when_empty(): void {
 		$override = new Next_Theme_Json_Override();
-		$theme_json = new \WP_Theme_JSON_Data( array( 'version' => 3 ), 'custom' );
+		$theme_json = new \WP_Theme_JSON_Data( array( 'version' => 3 ), 'theme' );
 
 		$result = $override->apply_overrides( $theme_json );
 
