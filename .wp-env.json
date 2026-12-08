@@ -13,6 +13,9 @@
     },
     "env": {
         "tests": {
+            "themes": [
+                "./tests/e2e/fixtures/ntjs-e2e-theme"
+            ],
             "phpVersion": "8.3",
             "config": {
                 "WP_DEBUG": true,
@@ -21,6 +24,6 @@
         }
     },
     "lifecycleScripts": {
-        "afterStart": "npx wp-env run tests-cli wp plugin activate NExT-theme-json-setup && npx wp-env run tests-cli wp language core install ja && npx wp-env run tests-cli wp site switch-language ja"
+        "afterStart": "npx wp-env run tests-cli wp plugin activate NExT-theme-json-setup && npx wp-env run tests-cli wp language core install ja && npx wp-env run tests-cli wp site switch-language ja && npx wp-env run tests-cli wp theme activate ntjs-e2e-theme"
     }
 }

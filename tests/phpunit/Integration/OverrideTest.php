@@ -123,6 +123,11 @@ class OverrideTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_override_is_exposed_in_rest_theme_global_styles(): void {
+		// textIndent は 7.2 で追加された設定のため、それ以前のコアでは検証対象外.
+		if ( version_compare( $GLOBALS['wp_version'], '7.2', '<' ) ) {
+			$this->markTestSkipped( 'settings.typography.textIndent requires WordPress 7.2 or later.' );
+		}
+
 		Next_Theme_Json_Override::save(
 			array(
 				'version'  => 3,

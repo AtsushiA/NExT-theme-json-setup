@@ -1,0 +1,6 @@
+/*
+Theme Name: NExT theme.json Setup E2E
+Description: e2e テスト専用の最小ブロックテーマ。theme.json に設定を持たないため、テーマ側の値に左右されずにプラグインの表示を検証できる。
+Version: 1.0.0
+Requires at least: 6.6
+*/
