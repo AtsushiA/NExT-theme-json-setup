@@ -198,6 +198,14 @@ class Next_Theme_Json_Rest_Api {
 			);
 		}
 
+		// JSON オブジェクト以外（文字列・数値・null など）は array_keys() で致命的エラーになるため拒否する。
+		if ( ! is_array( $decoded ) ) {
+			return new WP_REST_Response(
+				array( 'error' => __( 'JSON オブジェクトを指定してください。', 'next-theme-json-setup' ) ),
+				400
+			);
+		}
+
 		// トップレベルキーのアローリストチェック（不正キーを拒否）。
 		$unknown_keys = array_diff( array_keys( $decoded ), self::ALLOWED_TOP_KEYS );
 		if ( ! empty( $unknown_keys ) ) {

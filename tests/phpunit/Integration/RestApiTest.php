@@ -132,6 +132,25 @@ class RestApiTest extends WP_Test_REST_TestCase {
 	}
 
 	/**
+	 * JSON オブジェクト以外（null・文字列・数値）は致命的エラーにならず 400 で拒否される.
+	 *
+	 * @return void
+	 */
+	public function test_save_override_rejects_non_object_json(): void {
+		wp_set_current_user( self::$admin_id );
+
+		foreach ( array( 'null', '"text"', '1' ) as $content ) {
+			$request = new WP_REST_Request( 'POST', '/next-theme-json/v1/override' );
+			$request->set_param( 'content', $content );
+
+			$response = rest_get_server()->dispatch( $request );
+
+			$this->assertSame( 400, $response->get_status(), $content );
+		}
+		$this->assertSame( array(), Next_Theme_Json_Override::get() );
+	}
+
+	/**
 	 * 許可されていないトップレベルキーは 400 で拒否される.
 	 *
 	 * @return void
