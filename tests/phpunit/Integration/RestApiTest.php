@@ -151,6 +151,67 @@ class RestApiTest extends WP_Test_REST_TestCase {
 	}
 
 	/**
+	 * unfiltered_html を持たないユーザー（マルチサイトのサイト管理者など）は
+	 * カスタム CSS や CSS を差し込める値を保存できず、通常の設定は保存できる.
+	 *
+	 * @return void
+	 */
+	public function test_save_override_rejects_unsafe_css_without_unfiltered_html(): void {
+		wp_set_current_user( self::$admin_id );
+
+		$deny_unfiltered_html = static function ( $caps, $cap ) {
+			return 'unfiltered_html' === $cap ? array( 'do_not_allow' ) : $caps;
+		};
+		add_filter( 'map_meta_cap', $deny_unfiltered_html, 10, 2 );
+		$this->assertFalse( current_user_can( 'unfiltered_html' ) );
+		$this->assertTrue( current_user_can( 'edit_theme_options' ) );
+
+		$unsafe_contents = array(
+			'{"version":3,"styles":{"css":"body{display:none}"}}',
+			'{"version":3,"styles":{"color":{"background":"red;}body{display:none"}}}',
+			'{"version":3,"settings":{"color":{"palette":[{"slug":"x","name":"X","color":"red;}</style>"}]}}}',
+		);
+		foreach ( $unsafe_contents as $content ) {
+			$request = new WP_REST_Request( 'POST', '/next-theme-json/v1/override' );
+			$request->set_param( 'content', $content );
+
+			$response = rest_get_server()->dispatch( $request );
+
+			$this->assertSame( 403, $response->get_status(), $content );
+			$this->assertSame( array(), Next_Theme_Json_Override::get(), $content );
+		}
+
+		$request = new WP_REST_Request( 'POST', '/next-theme-json/v1/override' );
+		$request->set_param( 'content', '{"version":3,"settings":{"appearanceTools":true},"styles":{"color":{"background":"#ff0000"}}}' );
+		$response = rest_get_server()->dispatch( $request );
+
+		remove_filter( 'map_meta_cap', $deny_unfiltered_html, 10 );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( '#ff0000', Next_Theme_Json_Override::get()['styles']['color']['background'] );
+	}
+
+	/**
+	 * unfiltered_html を持つ管理者はカスタム CSS を保存できる（従来どおり）.
+	 *
+	 * @return void
+	 */
+	public function test_save_override_allows_custom_css_with_unfiltered_html(): void {
+		wp_set_current_user( self::$admin_id );
+		if ( ! current_user_can( 'unfiltered_html' ) ) {
+			$this->markTestSkipped( 'unfiltered_html が無効な環境（マルチサイトなど）.' );
+		}
+
+		$request = new WP_REST_Request( 'POST', '/next-theme-json/v1/override' );
+		$request->set_param( 'content', '{"version":3,"styles":{"css":"body{outline:1px solid red}"}}' );
+
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'body{outline:1px solid red}', Next_Theme_Json_Override::get()['styles']['css'] );
+	}
+
+	/**
 	 * 許可されていないトップレベルキーは 400 で拒否される.
 	 *
 	 * @return void

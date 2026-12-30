@@ -221,6 +221,24 @@ class Next_Theme_Json_Rest_Api {
 			);
 		}
 
+		// 上書き設定はテーマと同じ信頼レベルで出力されるため、unfiltered_html を持たないユーザー
+		// （マルチサイトのサイト管理者など）にはカスタム CSS や CSS を差し込める値の保存を許可しない。
+		if ( ! current_user_can( 'unfiltered_html' ) ) {
+			$unsafe_path = Next_Theme_Json_Override::find_unsafe_css_value( $decoded );
+			if ( null !== $unsafe_path ) {
+				return new WP_REST_Response(
+					array(
+						'error' => sprintf(
+							/* translators: %s: 拒否した値の位置（例: styles.css）. */
+							__( 'カスタム CSS を保存する権限がないため、%s は保存できません。カスタム CSS や「{ } ; < > \\」を含む値を取り除いてください。', 'next-theme-json-setup' ),
+							$unsafe_path
+						),
+					),
+					403
+				);
+			}
+		}
+
 		Next_Theme_Json_Override::save( $decoded );
 
 		return new WP_REST_Response(
