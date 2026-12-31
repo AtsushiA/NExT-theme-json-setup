@@ -126,6 +126,16 @@ msgstr "Invalid JSON: %s"
 msgid "許可されていないキーが含まれています: %s"
 msgstr "Contains keys that are not allowed: %s"
 
+#: includes/class-next-theme-json-rest-api.php:204
+msgid "JSON オブジェクトを指定してください。"
+msgstr "Please specify a JSON object."
+
+#. translators: %s: 拒否した値の位置（例: styles.css）.
+#: includes/class-next-theme-json-rest-api.php:233
+#, php-format
+msgid "カスタム CSS を保存する権限がないため、%s は保存できません。カスタム CSS や「{ } ; < > \\」を含む値を取り除いてください。"
+msgstr "You do not have permission to save custom CSS, so %s cannot be saved. Remove custom CSS and values that contain \"{ } ; < > \\\"."
+
 #: includes/class-next-theme-json-rest-api.php:219
 msgid "オーバーライド設定を保存しました。"
 msgstr "Override settings have been saved."
