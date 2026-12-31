@@ -1,6 +1,6 @@
 {
     "name": "next-theme-json-setup",
-    "version": "0.6.1",
+    "version": "0.6.2",
     "description": "NExT theme.json Setup — development tooling (wp-env, e2e, linting).",
     "private": true,
     "scripts": {

@@ -8,7 +8,7 @@
 | **スラッグ** | next-theme-json-setup |
 | **テキストドメイン** | next-theme-json-setup |
 | **ディレクトリ名** | NExT-theme-json-setup |
-| **バージョン** | 0.6.1 |
+| **バージョン** | 0.6.2 |
 
 ---
 
