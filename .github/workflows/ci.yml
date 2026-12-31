@@ -45,11 +45,19 @@ jobs:
             php: '8.3'
           - wp: latest
             php: '8.4'
-          - wp: '6.8'
+          - wp: '6.6'
             php: '8.3'
-          - wp: '6.8'
+          - wp: '6.6'
             php: '8.4'
     steps:
+      - name: Latest WordPress version
+        id: wp
+        if: matrix.wp == 'latest'
+        run: |
+          version=$(curl -fsSL https://api.wordpress.org/core/version-check/1.7/ | jq -r '.offers[0].current')
+          test -n "$version" && test "$version" != null
+          echo "Latest WordPress: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
@@ -60,7 +68,7 @@ jobs:
         run: composer install --no-interaction
       - name: Install WordPress test suite
         # 引数: <db-name> <db-user> <db-pass> <db-host> <wp-version> <skip-db-create>
-        run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ matrix.wp }} true
+        run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ steps.wp.outputs.version || matrix.wp }} true
       # Unit テストは WordPress 非依存（Brain Monkey）。WP を読み込む統合用 bootstrap で
       # 走らせると get_option() が先に定義され Patchwork が再定義できずに失敗するため分離する。
       - name: Run unit tests
@@ -74,9 +82,17 @@ jobs:
     name: Plugin Check
     runs-on: ubuntu-latest
     steps:
+      - name: Latest WordPress version
+        id: wp
+        run: |
+          version=$(curl -fsSL https://api.wordpress.org/core/version-check/1.7/ | jq -r '.offers[0].current')
+          test -n "$version" && test "$version" != null
+          echo "Latest WordPress: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - uses: wordpress/plugin-check-action@v1
         with:
+          wp-version: ${{ steps.wp.outputs.version }}
           # チェックアウト先ディレクトリ名（NExT-theme-json-setup）ではなく、
           # 正規の小文字スラッグ（= テキストドメイン）を明示する.
           slug: next-theme-json-setup
@@ -92,6 +108,14 @@ jobs:
     name: E2E Tests
     runs-on: ubuntu-latest
     steps:
+      - name: Latest WordPress version
+        id: wp
+        run: |
+          version=$(curl -fsSL https://api.wordpress.org/core/version-check/1.7/ | jq -r '.offers[0].current')
+          test -n "$version" && test "$version" != null
+          echo "Latest WordPress: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "WP_ENV_CORE=https://wordpress.org/wordpress-$version.zip" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
